@@ -62,11 +62,13 @@ Forbidden patterns:
   `python third_party/agent-skills/verify_vendor.py`.
 - Put scratch reports, probes and logs in `devlocal/<feature>/`. It is git-ignored; never
   force-add it.
-- Run model computation only inside an allocated Slurm GPU step, never on a login node.
-- Follow the N46H2 user manual v2.2 §2.3.1 for single-node Python: submit one
-  `sbatch` script with the partition and GPU count. Run Python directly in the
-  allocated batch step, let Slurm allocate CPUs and memory, and wait for the
-  confirmed job ID to finish naturally.
+- Run model computation only inside an allocated GPU job, never on a login node or a
+  machine without the GPU. The harness currently requires a Slurm allocation; see
+  `docs/vla_autotune_running.zh-CN.md`. Submit one `sbatch` script with your site's
+  partition and one GPU, run Python directly in the batch step, let the scheduler
+  assign CPUs and memory, and wait for the confirmed job ID to finish naturally.
+- Site values (partition, account, modules, login hosts, interpreter paths) live in
+  `devlocal/`, never in tracked files. Read the site notes there if present.
 
 ## Tests
 

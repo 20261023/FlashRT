@@ -84,7 +84,7 @@ exactly the operator's inputs (find it with `vla-model-impl-map`); wrapping a mo
 function such as `F.linear` records every call of that function in order.
 
 ```python
-# capture_op.py - run with the cluster runtime inside srun, never on the login node
+# capture_op.py - run inside the allocated GPU batch job, never on a login node
 import json
 from flash_rt.vla import load_backend
 from flash_rt.vla.autotune.schema import Candidate

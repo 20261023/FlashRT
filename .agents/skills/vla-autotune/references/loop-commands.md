@@ -60,15 +60,17 @@ AT = os.environ['AT']; REPO = os.environ['REPO']
 print(render_sbatch(
     job_name='at-r0', workdir=REPO, output=f'{AT}/campaigns/r0/slurm-%j.log',
     argv=['python', '-B', '-m', 'flash_rt.vla.autotune.batch', '--plan', f'{AT}/campaigns/r0/plan.json'],
-    resources=SlurmResources(partition='gpu_a800', gpus=1)), end='')
+    resources=SlurmResources(partition=os.environ['SLURM_PARTITION_NAME'], gpus=1)), end='')
 EOF
 ```
+
+`SLURM_PARTITION_NAME` 是你站点的 GPU 分区，`SUBMIT_HOST` 是能执行 `sbatch` 的主机（本机就能提交时省略 `--ssh-host`）。这两个值写在你自己的 `env.sh` 里，不进仓库。
 
 把输出保存为 `$AT/campaigns/r0/run.sbatch`，然后：
 
 ```bash
-python -m flash_rt.vla.autotune.controller submit --root $AT/campaigns/r0 --script $AT/campaigns/r0/run.sbatch --ssh-host $GPU_LOGIN
-python -m flash_rt.vla.autotune.controller wait   --root $AT/campaigns/r0 --ssh-host $GPU_LOGIN --interval 30
+python -m flash_rt.vla.autotune.controller submit --root $AT/campaigns/r0 --script $AT/campaigns/r0/run.sbatch --ssh-host $SUBMIT_HOST
+python -m flash_rt.vla.autotune.controller wait   --root $AT/campaigns/r0 --ssh-host $SUBMIT_HOST --interval 30
 python -m flash_rt.vla.autotune.controller ingest --root $AT/campaigns/r0 --results $AT/results/r0 --job-finished
 ```
 

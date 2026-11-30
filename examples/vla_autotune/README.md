@@ -43,20 +43,20 @@ three uint8 camera histories `[6,480,640,3]`, normalized state20, supplied FP32
 noise `[40,32]`, and recorded normalized action oracles. Its `--require-oracle`
 flag checks the historical gate, not the new speed-search admission gate.
 
-Run model execution **inside an allocated Slurm GPU srun step**. The validator
-checks the actual single A800/SM80 device. For example, after selecting the
-site's existing runtime in a one-GPU batch script:
+Run model execution **inside an allocated one-GPU Slurm batch job**; the
+validator refuses to run elsewhere and checks the actual single A800/SM80
+device. Put these lines in the batch script, after loading your runtime, and
+submit it with `sbatch` (see [running it](../../docs/vla_autotune_running.zh-CN.md)):
 
 ```bash
 export PYTHONPATH="/snapshot/FlashRT${PYTHONPATH:+:$PYTHONPATH}"
-srun -n 1 -c 8 python -B -u /snapshot/FlashRT/examples/vla_autotune/validate_hyvla.py \
+python -B -u /snapshot/FlashRT/examples/vla_autotune/validate_hyvla.py \
   --checkpoint /local/Hy-Embodied-0.5-VLA-RoboTwin \
   --fixture /local/public-reference/baseline.npz \
   --sampler euler --num-steps 10 --numerical-profile official_local_fp32 \
   --use-graph --warmup 1 --repeats 2 --require-oracle --output /runs/hy-baseline
 ```
 
-Use the site's allocation and thread conventions; `-c 8` is an example.
 The runner performs no submission, model download, checksum scan or permission
 changes. It refuses to overwrite an output directory.
 
@@ -101,21 +101,21 @@ cp "$REPO/examples/vla_autotune/fastwam-source/SOURCE.json" "$VLA_TASK_ROOT/fast
 ```
 
 Use an existing compatible runtime. Execute one model per process inside an
-allocated GPU compute step:
+allocated one-GPU batch job; put these lines in the batch script:
 
 ```bash
 V="$REPO/examples/vla_autotune/validate_fastwam.py"
 S="$VLA_TASK_ROOT/fastwam-source/upstream"
 M="$REPO/examples/vla_autotune/fastwam-source/libero_model_resolved.json"
 # Set FAST_CHECKPOINT and WAN_BACKBONE to resident local assets.
-srun -n 1 -c 8 python -B -u "$V" --prepare-context \
+python -B -u "$V" --prepare-context \
   --source-dir "$S" --backbone-dir "$WAN_BACKBONE" --output "$VLA_TASK_ROOT/context"
 
 COMMON=(--source-dir "$S" --model-config "$M" --checkpoint "$FAST_CHECKPOINT"
         --backbone-dir "$WAN_BACKBONE" --context "$VLA_TASK_ROOT/context/context.npz"
         --warmups 3 --repeats 20 --seed 20261109)
-srun -n 1 -c 8 python -B -u "$V" --reference "${COMMON[@]}" --output "$VLA_TASK_ROOT/upstream"
-srun -n 1 -c 8 python -B -u "$V" --run --native-linear-backend cached \
+python -B -u "$V" --reference "${COMMON[@]}" --output "$VLA_TASK_ROOT/upstream"
+python -B -u "$V" --run --native-linear-backend cached \
   "${COMMON[@]}" --output "$VLA_TASK_ROOT/cached"
 ```
 
@@ -129,9 +129,9 @@ Use the library-owned raw-velocity graph with either Torch or cached native
 linears:
 
 ```bash
-srun -n 1 -c 8 python -B -u "$V" --run --backend torch --num-steps 10 \
+python -B -u "$V" --run --backend torch --num-steps 10 \
   --use-cuda-graph "${COMMON[@]}" --output "$VLA_TASK_ROOT/torch-library-graph10"
-srun -n 1 -c 8 python -B -u "$V" --run --native-linear-backend cached \
+python -B -u "$V" --run --native-linear-backend cached \
   --sampler probeflow --pf-max 10 --use-cuda-graph \
   "${COMMON[@]}" --output "$VLA_TASK_ROOT/cached-library-graph-pf"
 ```

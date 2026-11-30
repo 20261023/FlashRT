@@ -141,15 +141,15 @@ py -m flash_rt.vla.autotune.decisions add --log $LOG --kind decision --actor hum
 ## Step 4. Render, submit, wait, run, ingest
 
 The allocation runs `batch` from a checkout on the cluster. Render the sbatch with the
-existing renderer (never hand-write directives; this site derives CPUs from the GPU
-request):
+existing renderer (never hand-write directives; CPUs and memory follow the site's
+per-GPU defaults). `<partition>` is your site's GPU partition:
 
 ```bash
 py -c "
 from flash_rt.vla.autotune.slurm import render_sbatch, SlurmResources
 print(render_sbatch(job_name='at-<cid>', workdir='/abs/flashrt', output='/abs/results/<cid>/slurm-%j.out',
       argv=['python', '-B', '-m', 'flash_rt.vla.autotune.batch', '--plan', '/abs/<campaign root>/plan.json'],
-      resources=SlurmResources(partition='gpu_a800', gpus=1)))
+      resources=SlurmResources(partition='<partition>', gpus=1)))
 " > /abs/round.sbatch
 ```
 

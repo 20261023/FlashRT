@@ -138,10 +138,12 @@ The low-level `submitting`/`queued` pair remains available for externally manage
 submissions. Initialization and group transitions are atomic; failed proposal
 validation cannot leave a partially initialized campaign. Retries use new IDs.
 
-On this cluster, the single-node Python recipe in §2.3.1 of the N46H2 v2.2
-user manual submits one batch script. The renderer puts the partition and GPU
-count in `#SBATCH` directives and executes Python directly on the compute node.
-The site assigns CPU and memory according to the selected GPU partition.
+The renderer emits one batch script: the partition and GPU count go in
+`#SBATCH` directives, and Python runs directly in the batch step, without
+`srun`. Pass your site's partition explicitly; the `SlurmResources` default
+(`gpu_a800`) is the site this was developed on, not a portable value. CPUs and
+memory are left to the site's per-GPU defaults. See
+[running it](vla_autotune_running.zh-CN.md).
 This is a single-controller tool, not a distributed scheduler.
 
 ## Execution identity and historical results
