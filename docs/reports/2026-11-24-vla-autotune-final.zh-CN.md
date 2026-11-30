@@ -25,8 +25,8 @@ FlashRT 用模型声明接入作者代码和固定输入，用分游 profile 选
 本轮主导列依据决策账本。开工规则由人明确给定，已有记录中 SmolVLA 专项人工干预为
 0 次。至 15:21 UTC，SmolVLA 接入累计处理 50,127,303 token。接入耗时由 `onboard verify`
 完成回执计算。见 [29 点原始 CSV](2026-11-14-vla-latency-comparison.csv)、
-[模型全过程 Token 表](2026-11-24-vla-token-usage-model-lifecycle.csv)、
-[接入时间和成本](2026-11-24-vla-token-usage-onboarding-trend.csv)、
+[模型全过程 Token 表](https://github.com/20261023/FlashRT/blob/ace7e6decc4db3f51772c448f44df80d7d509b98/docs/reports/2026-11-24-vla-token-usage-model-lifecycle.csv)、
+[接入时间和成本](https://github.com/20261023/FlashRT/blob/ace7e6decc4db3f51772c448f44df80d7d509b98/docs/reports/2026-11-24-vla-token-usage-onboarding-trend.csv)、
 [决策账本](../vla_autotune_decisions.jsonl)。
 
 | 模型 | 接入 token | 迁移 token | 优化 token |
@@ -39,7 +39,7 @@ FlashRT 用模型声明接入作者代码和固定输入，用分游 profile 选
 | SmolVLA | 50,127,303 | 0 | 0 |
 
 零表示对应阶段无已归属计数。用量表另列共有框架、排查、测量和历史未知阶段。
-计数含历史估算归属和本轮账本，截点为 15:21 UTC。见 [本轮统计口径](2026-11-24-vla-token-usage.zh-CN.md)。
+计数含历史估算归属和本轮账本，截点为 15:21 UTC。见 [本轮统计口径](https://github.com/20261023/FlashRT/blob/ace7e6decc4db3f51772c448f44df80d7d509b98/docs/reports/2026-11-24-vla-token-usage.zh-CN.md)。
 
 ### 已观察到的历史结果
 
@@ -461,13 +461,13 @@ R34–40 的原始“结果前预测”与“结果后追加”可以在
 
 H 负责原生 usage 汇总，本报告**链接同一份生成统计，不复制一个会漂移的总量**：
 
-- [Token 方法与当前截点](2026-11-24-vla-token-usage.zh-CN.md)、
-  [JSON](2026-11-24-vla-token-usage.json)；
-- [模型全过程](2026-11-24-vla-token-usage-model-lifecycle.csv)：
+- [Token 方法与当前截点](https://github.com/20261023/FlashRT/blob/ace7e6decc4db3f51772c448f44df80d7d509b98/docs/reports/2026-11-24-vla-token-usage.zh-CN.md)、
+  [JSON](https://github.com/20261023/FlashRT/blob/ace7e6decc4db3f51772c448f44df80d7d509b98/docs/reports/2026-11-24-vla-token-usage.json)；
+- [模型全过程](https://github.com/20261023/FlashRT/blob/ace7e6decc4db3f51772c448f44df80d7d509b98/docs/reports/2026-11-24-vla-token-usage-model-lifecycle.csv)：
   接入／迁移／优化／排查／测量／框架六阶段；
-- [模型×游](2026-11-24-vla-token-usage-model-stage.csv)；
-- [方法×模型迁移成本](2026-11-24-vla-token-usage-method-model.csv)；
-- [接入成本趋势](2026-11-24-vla-token-usage-onboarding-trend.csv)。
+- [模型×游](https://github.com/20261023/FlashRT/blob/ace7e6decc4db3f51772c448f44df80d7d509b98/docs/reports/2026-11-24-vla-token-usage-model-stage.csv)；
+- [方法×模型迁移成本](https://github.com/20261023/FlashRT/blob/ace7e6decc4db3f51772c448f44df80d7d509b98/docs/reports/2026-11-24-vla-token-usage-method-model.csv)；
+- [接入成本趋势](https://github.com/20261023/FlashRT/blob/ace7e6decc4db3f51772c448f44df80d7d509b98/docs/reports/2026-11-24-vla-token-usage-onboarding-trend.csv)。
 
 五项原生计数（input、output、reasoning、cache-read、cache-write）与非缓存合计
 以该 JSON／CSV 的定义为准。总处理包含反复缓存读取，不等于新增 token、费用、

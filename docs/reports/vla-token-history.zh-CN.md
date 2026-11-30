@@ -5,8 +5,7 @@
 usage 缺失数、归属依据、覆盖范围和迟到结算说明均未改写。原文件固定来源为
 [`199376281801427abccbb307056b27e74eab1429`](https://github.com/20261023/FlashRT/tree/199376281801427abccbb307056b27e74eab1429/docs/reports)；
 包内逐文件 SHA-256 可恢复并核对原 JSON／CSV 字节，Markdown 原文可从该提交读取。
-11-15 的[原始报告](2026-11-15-vla-migration-token-usage.zh-CN.md)及其 CSV／JSON
-仍保留，作为最早发布及阶段来源；现行统计输入只需传一次历史包。
+11-15 原始报告的 JSON 已在本包内按字节校验，阶段来源从包内读取；现行统计输入只需传一次历史包。
 历史延迟与各模型实验沿用 J 的[整合报告入口](2026-11-24-vla-autotune-final.zh-CN.md#a800-results)。
 
 ## 原发布分组值与中间快照
@@ -43,7 +42,7 @@ cache-write 在这些已返回 usage 的记录中为 0。总处理包含重复�
 旧最新基线由 `previous_latest_cumulative_source` 固定到
 `2026-11-16-vla-development-token-usage-dm05-optimized.json`，
 SHA-256 为 `c492024f16717a3e1e009b3df50c609328e10e4f3d0fe17c53e92a5c0d905d49`。
-这是历史基线，后续生成[现行四表](2026-11-24-vla-token-usage.zh-CN.md)时不刷新它。
+这是历史基线，后续生成[现行四表](2026-11-25-vla-token-usage.zh-CN.md)时不刷新它。
 读取器校验原 JSON 字节摘要、同名冲突和旧最新指针，保留四个原始身份及截点；
 只把最后累计窗口计入总量，旧阶段明细只用于阶段归属。允许的累计等式为
 **1,488,185,253 + 253,513,115 = 1,741,698,368**；
@@ -128,3 +127,32 @@ git show 199376281801427abccbb307056b27e74eab1429:docs/reports/2026-11-16-vla-de
 `model,input,output,reasoning,cache_read,cache_write,uncached_work_tokens,all_processed_tokens,usage_records,missing_usage_records`，
 使用 UTF-8 和 LF 换行。CPU 回归实际校验三份 JSON／CSV 的原始摘要，
 不是只比较总量。
+
+## 2026-11-30 合并：现行表与移出工作树的文件
+
+**现行表只有一份**：[2026-11-25 截点](2026-11-25-vla-token-usage.zh-CN.md)（原生截点
+2026-11-25T16:27:52Z）及其同名 JSON 与四张 CSV。另有[工作段日志](../vla_autotune_token_segments.jsonl)。
+
+下面 11 个文件已从工作树移出。它们**没有被重算或改写**，原字节固定在提交
+[`ace7e6decc4d`](https://github.com/20261023/FlashRT/blob/ace7e6decc4db3f51772c448f44df80d7d509b98/docs/reports)，可用 `git show ace7e6decc4d:docs/reports/<文件名>` 恢复，并按下表的字节数和
+SHA-256 核对。
+
+- 11-15 一组：JSON 已作为第一个快照封入本包（`snapshots[0]`，摘要相同），Markdown 与三张
+  CSV 是同一窗口的另一种呈现。
+- 11-24 一组：与 11-25 同一起点（2026-11-24T02:21:18.867Z）的较早截点（15:21:33Z）。两者是
+  包含关系，**不能相加**；11-24 的数字仍是它自己截点下的有效发布值，引用时注明截点。
+
+| 文件 | 字节 | SHA-256 |
+|---|---:|---|
+| `2026-11-15-vla-migration-token-usage-counters.csv` | 450 | `b687a2ca2083afc6444a4f4c2bc0db1c6dfef7b5a4a6a1733a441241ea17218c` |
+| `2026-11-15-vla-migration-token-usage-stages.csv` | 1174 | `94bf4c21a34c9d475429d2105f9a802f7df3aeb958541fdf87d4a8e0c6f0d7a9` |
+| `2026-11-15-vla-migration-token-usage.csv` | 689 | `d4c414e60ce7fbc86bffaf679b3fd130b91413affdc6ed99fbc4c8764a11dc6e` |
+| `2026-11-15-vla-migration-token-usage.json` | 15615 | `28e8d9cdf2386814ba24d04228cd5156cb3c998e4a4f701a2262db931f4e7a7a` |
+| `2026-11-15-vla-migration-token-usage.zh-CN.md` | 5859 | `69e8d1bfade0bfefbe2fb18740b79e2d965dcc975b14846b7e4d7d2f9bb2830e` |
+| `2026-11-24-vla-token-usage-method-model.csv` | 572 | `7bbb106c937679b50fc8005bbcca99a605095eca4a63876d00f03b1cb72a0ef6` |
+| `2026-11-24-vla-token-usage-model-lifecycle.csv` | 1110 | `9210a4452cc308fb855addda7ce0e0cc58a7fb26ffb7bbbf23243ed02aab91fe` |
+| `2026-11-24-vla-token-usage-model-stage.csv` | 851 | `89e731fc55ee56828af127c13ebf6d448a009b30b62fd5cf2756432d1e74ba4b` |
+| `2026-11-24-vla-token-usage-onboarding-trend.csv` | 791 | `1e5032901cbf1b1b6dbff600f4f08a15ea45e034eb6b221c6859c5efa4e6d179` |
+| `2026-11-24-vla-token-usage.json` | 57228 | `781803e2a133d68c459644b8dac48b7bb84fa61936a1bb9fdc61feddbe74ea5e` |
+| `2026-11-24-vla-token-usage.zh-CN.md` | 3780 | `a295f876f295d7e886e8926b7475d24e9e900c4aabe0c98c07e52fb9f06d51ec` |
+
