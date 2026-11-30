@@ -1,13 +1,14 @@
 """FlashRT -- Pi0.5 model pipelines.
 
-The RTX pipeline class and its dimension constants are re-exported
-here so that frontends and tests can
+The pipeline class and its dimension constants are re-exported here so
+that frontends and tests can
 ``from flash_rt.models.pi05 import ...`` without knowing the
 internal file layout.
 
-Per the unified pipeline_<hw>.py contract:
-    pipeline_thor.py  - Thor SM110 decoder forward fns
-    pipeline_rtx.py   - RTX SM120/SM89 Pi05Pipeline class
+    pipeline_rtx.py            - Pi05Pipeline class (SM80)
+    pipeline_rtx_batched.py    - batched variant
+    pipeline_rtx_cfg.py        - classifier-free guidance
+    pipeline_rtx_probeflow.py  - ProbeFlow sampler
 """
 
 __all__ = [

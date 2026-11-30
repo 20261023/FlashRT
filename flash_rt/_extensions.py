@@ -1,16 +1,10 @@
 """What to say when the compiled half is not there.
 
-This distribution is pure Python. It carries the frontends, the structure
-catalog, the host adapters and the kernel sources, but no ``.so``: kernels
-either arrive through the kernel hub, which the structures layer talks to,
-or are built locally for the models actually being run. So the first thing
-a fresh install meets is an absent extension, and that moment has to carry
-its own instructions — a bare ``ModuleNotFoundError: No module named
-'flash_rt.flash_rt_kernels'`` reads as a broken package rather than as a
-step the user has not taken yet.
-
-The structures layer already answers this way: a refusal names its reason
-and the rung below it. This module gives the native path the same manners.
+This distribution is pure Python: it carries the frontends and the kernel
+sources but no ``.so``. The extensions are built locally for the models
+being run. A bare ``ModuleNotFoundError`` for
+``flash_rt.flash_rt_kernels`` reads as a broken package, so this module
+answers a missing extension with the build step instead.
 """
 
 from __future__ import annotations
@@ -18,26 +12,17 @@ from __future__ import annotations
 import importlib
 import importlib.util
 
-#: extension module → what it serves. ``flash_rt_kernels`` is the core
-#: library every native frontend needs; the rest are per-family.
+#: extension module → what it serves. All four are built for SM80.
 EXTENSIONS = {
     "flash_rt_kernels": "core kernels — every native frontend needs these",
-    "flash_rt_fa2": "FlashAttention-2, the RTX attention path",
-    "flash_rt_qwen3_vl_kernels": "Qwen3-VL SM89 FP8 kernels",
+    "flash_rt_fa2": "FlashAttention-2 attention backend",
+    "flash_rt_hyvla_sm80": "Hy fused RoPE/QK-norm/KV-write (-DFLASHRT_ENABLE_HYVLA=ON)",
+    "flash_rt_gemm_plan": "cached BF16 GEMM plans (scripts/build_gemm_plan.py)",
 }
 
-#: model family → the CMake switch that builds its kernels and nothing
-#: else. Pair any of these with ``-DFLASHRT_SLIM_BUILD=ON``.
+#: model family → the CMake switch that builds its kernels.
 BUILD_SWITCHES = {
-    "lingbot": "FLASHRT_ENABLE_LINGBOT",
-    "motus": "FLASHRT_ENABLE_MOTUS",
-    "qwen3_5_moe": "FLASHRT_ENABLE_QWEN35MOE",
-    "nexn2": "FLASHRT_ENABLE_QWEN35MOE",
-    "qwen3_vl": "FLASHRT_BUILD_QWEN3_VL",
-    "melband_roformer": "FLASHRT_ENABLE_MELBAND_ROFORMER",
-    "omnivoice": "FLASHRT_ENABLE_OMNIVOICE",
-    "audio_codebook": "FLASHRT_ENABLE_AUDIO_CODEBOOK",
-    "minimax_remover": "FLASHRT_ENABLE_MINIMAX_REMOVER",
+    "hyvla": "FLASHRT_ENABLE_HYVLA",
 }
 
 _REPO = "https://github.com/flashrt-project/FlashRT"

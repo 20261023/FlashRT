@@ -1,30 +1,16 @@
 """
-FlashRT — High-performance VLA inference engine.
+FlashRT — VLA model onboarding and stage-aware autotuning.
 
-Public exports (stable API — see ``docs/stable_api.md``):
+The public entry point is :mod:`flash_rt.vla`: a model/sampler backend
+that loads one of the declared models, runs it, and is driven by the
+autotune loop in :mod:`flash_rt.vla.autotune`.
 
-    flash_rt.load_model(...)   → VLAModel
-    flash_rt.VLAModel          — unified inference wrapper
+Declared models: pi0, pi0.5, Hy-Embodied-0.5-VLA, DM0.5, FastWAM,
+SmolVLA. Validated hardware: NVIDIA A800 (SM80). Other GPUs need their
+own baseline, quality gate and profile; see
+``docs/vla_autotune_running.zh-CN.md``.
 
-Supported models: Pi0.5, Pi0, Pi0-FAST, GROOT N1.6, GROOT N1.7.
-Supported hardware: Jetson Thor (SM110), RTX 5090 (SM120), RTX 4090
-(SM89), AMD Instinct MI350 series (ROCm gfx950), and AMD Radeon 8060S
-(ROCm gfx1151, Pi0.5 BF16).
-
-Extending with new models: see ``docs/plugin_model_template.md``.
-
-Usage::
-
-    import flash_rt
-
-    model = flash_rt.load_model(
-        checkpoint="/path/to/checkpoint",
-        framework="torch",
-        autotune=3,
-    )
-
-    actions = model.predict(images=[base_img, wrist_img],
-                            prompt="pick up the red block")
+Adding a model: ``docs/vla_onboarding.zh-CN.md``.
 """
 
 __version__ = "0.2.0"
@@ -67,41 +53,20 @@ del _os, _sys
 
 from flash_rt import _extensions as _ext  # noqa: E402
 
-__all__ = ["load_model", "VLAModel", "catalog", "vla"]
+__all__ = ["vla"]
 
 
 def __getattr__(name):
     """PEP 562. ``import flash_rt`` stays free of torch and of the
-    compiled extensions.
-
-    The structure catalog is usable without either, and a consumer that
-    only wants ``flash_rt.catalog`` should not pay for the VLA API to
-    reach it. Naming ``load_model`` still loads everything it needs.
-
-    ``flash_rt.structures`` moved to its own distribution
-    (``flashrt-structures``); asking for it here answers with that
-    pointer rather than an AttributeError.
+    compiled extensions; naming ``flash_rt.vla`` loads what it needs.
 
     An extension name reaching here means the import machinery did not
     find it beside the package — this distribution ships no ``.so`` — so
     answer with the build instructions rather than an AttributeError.
     """
-    if name in ("load_model", "VLAModel"):
-        from flash_rt import api
-        return getattr(api, name)
-    if name == "catalog":
-        import flash_rt.catalog as mod
-        return mod
     if name == "vla":
         import importlib
         return importlib.import_module("flash_rt.vla")
-    if name == "structures":
-        raise ImportError(
-            "flash_rt.structures moved to the flashrt-structures "
-            "distribution: pip install flashrt-structures, then "
-            "`import flashrt_structures as structures`. The structure "
-            "catalog itself stayed here as flash_rt.catalog. "
-            "See https://github.com/flashrt-project/FlashRT-Structures")
     if name in _ext.EXTENSIONS:
         return _ext.require(name)
     raise AttributeError("module %r has no attribute %r" % (__name__, name))
