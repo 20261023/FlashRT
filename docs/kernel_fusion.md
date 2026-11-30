@@ -5,10 +5,10 @@
 > **TL;DR**:
 > - The library ships **~120 pybind entries across three modules** — `flash_rt_kernels` (98 memory-bound / fp8 / cuBLAS-wrapper / FMHA entries), `flash_rt_fp4` (23 NVFP4 entries), and `flash_rt_fa2` (2 FA2 forward entries). Counts can drift ±a handful between releases; treat the number as "about 100", not exact. `flash_rt_kernels` is organized into 10 groups by purpose (see §2 below).
 > - Fusion is not free: **any rewrite that changes the kernel launch sequence carries Myelin tactic risk**. All 4 historical regressions (see §5) were caused by this.
-> - Current production fusion shape: see [`optimization-details.md`](optimization-details.md) §1.1; this doc complements it with **how to choose / whether a new model can reuse** the existing kernels.
+> - Current production fusion shape: see ``optimization-details.md`` §1.1; this doc complements it with **how to choose / whether a new model can reuse** the existing kernels.
 > - Adding a brand-new fused kernel requires editing `csrc/` and rebuilding the `.so` (out of scope for this round; separate CUDA dev workflow).
 
-**Read first**: [`docs/optimization-details.md`](optimization-details.md) has the full Pi0.5 optimization accounting (where the 44ms vs 70ms gap comes from). This doc is not about "why Pi0.5 is fast" — it's about "**how you wire kernels together in forward when adding a new model**".
+**Read first**: ``docs/optimization-details.md`` has the full Pi0.5 optimization accounting (where the 44ms vs 70ms gap comes from). This doc is not about "why Pi0.5 is fast" — it's about "**how you wire kernels together in forward when adding a new model**".
 
 ---
 
@@ -76,7 +76,7 @@ cutlass_fp8_gelu          A: fp16 out + GELU epilogue (only used in the DiT FFN 
 - Tall and skinny (N = 2H >> M, e.g. Gate+Up) → `_wide`
 - High M (decoder running multiple steps at once) → `_t1`
 
-Descale parameter: alpha = act_scale × weight_scale (see [`calibration.md §2.3`](calibration.md)).
+Descale parameter: alpha = act_scale × weight_scale (see ``calibration.md §2.3``).
 
 **JAX consumer (training).** The `cublasLtMatmul` FP8 path used by
 PyTorch (`GemmRunner::fp8_nn_dev` —
@@ -87,10 +87,10 @@ transpose) is also exposed to JAX via the XLA FFI handler
 **No new GEMM kernel** — the FFI handler is a 30-line wrapper
 that forwards XLA's PlatformStream + buffer pointers to the same
 `fp8_nn_dev` entry point. The JAX-side training driver
-([`training/jax/`](../training/jax/)) routes openpi's
+(``training/jax/``) routes openpi's
 `lora.Einsum` / `lora.FeedForward` matmuls through this handler;
 performance numbers (cos parity, microbench, 30k bench) are in
-[`training/jax/README.md`](../training/jax/README.md).
+``training/jax/README.md``.
 
 Other GEMMs:
 - `gmm_fp16` — grouped matmul for batches with different shapes, fp16 (used by the DiT batched head projection).
@@ -230,7 +230,7 @@ load_fmha_library    # load libfmha_fp16.so (legacy)
 load_fmha_strided_library  # load libfmha_fp16_strided.so (required by SigLIP)
 ```
 
-**Pi0-FAST dispatches on hardware via `hasattr(fvk, 'cutlass_fp8_sq')`** (see [`frontends/torch/pi0fast.py`](../flash_rt/frontends/torch/pi0fast.py)). If your new model needs to run on both Thor and RTX, follow the runtime-fork pattern used by Pi0-FAST.
+**Pi0-FAST dispatches on hardware via `hasattr(fvk, 'cutlass_fp8_sq')`** (see ``frontends/torch/pi0fast.py``). If your new model needs to run on both Thor and RTX, follow the runtime-fork pattern used by Pi0-FAST.
 
 ---
 
@@ -376,8 +376,8 @@ For contrast, successful optimizations:
 
 ## 9. Related documents
 
-- [`optimization-details.md`](optimization-details.md) — full Pi0.5 optimization accounting + fusion comparison vs Myelin
+- ``optimization-details.md`` — full Pi0.5 optimization accounting + fusion comparison vs Myelin
 - [`adding_new_model.md`](adding_new_model.md) — top-level guide for adding a new model
-- [`calibration.md`](calibration.md) — FP8 scale and alpha mechanics
-- [`stable_api.md`](stable_api.md) — `AttentionBackend`, `WEIGHT_SPEC` public interfaces
+- ``calibration.md`` — FP8 scale and alpha mechanics
+- ``stable_api.md`` — `AttentionBackend`, `WEIGHT_SPEC` public interfaces
 - §5 of this document — all known failed optimizations, captured as project lessons

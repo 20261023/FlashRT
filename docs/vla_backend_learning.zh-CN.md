@@ -1010,7 +1010,6 @@ print(metadata["scheduled_steps"], metadata["nfe"], config.timesteps())
 | [`test_vla_action_processor.py`](../tests/test_vla_action_processor.py) | 动作还原按 checkpoint 声明来 |
 | [`test_hyvla_probeflow.py`](../tests/test_hyvla_probeflow.py) | Hy 的速度计算、积分、graph |
 | [`test_fastwam_adapter.py`](../tests/test_fastwam_adapter.py) | 首帧条件和实际模型调用次数 |
-| [`test_shifted_probeflow.py`](../tests/test_shifted_probeflow.py) | 逻辑时间和真实 sigma |
 | [`test_hyvla_tradeoff_objective_example.py`](../tests/test_hyvla_tradeoff_objective_example.py) | Hy 的前 20 维误差门槛 |
 
 <a id="faq"></a>

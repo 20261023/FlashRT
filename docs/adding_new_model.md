@@ -6,11 +6,10 @@
 >
 > **Read in this order** (don't skip ahead — each doc assumes the previous):
 > 1. **This doc §0–§1** (you are here) — the repository contract and which files you'll touch
-> 2. [`flash_rt/frontends/torch/_template/README.md`](../flash_rt/frontends/torch/_template/) — the **starter package**. Open in a separate window before reading further; the rest of this doc references it. The template has 4 stub files (frontend / pipeline / weights_spec / attention) you copy and fill in.
-> 3. [`docs/stable_api.md`](stable_api.md) — public API surface and naming conventions you must respect
-> 4. [`docs/calibration.md`](calibration.md) — how FP8 calibration works (read **§2 + §10** before writing your `_calibrate` twin)
+> 2. ``flash_rt/frontends/torch/_template/README.md`` — the **starter package**. Open in a separate window before reading further; the rest of this doc references it. The template has 4 stub files (frontend / pipeline / weights_spec / attention) you copy and fill in.
+> 3. ``docs/stable_api.md`` — public API surface and naming conventions you must respect
 > 5. [`docs/kernel_fusion.md`](kernel_fusion.md) — kernel naming + decision tree for which `fvk.*` to call where (skim §1 + §2; reference the rest as you write `pipeline.py`)
-> 6. [`docs/plugin_model_template.md`](plugin_model_template.md) — only if you're shipping a closed-source model as an external plugin instead of a PR into this repo. Also contains the **first-light cosine routing table** (Q&A section) — the most useful debugging reference once your model first runs.
+> 6. ``docs/plugin_model_template.md`` — only if you're shipping a closed-source model as an external plugin instead of a PR into this repo. Also contains the **first-light cosine routing table** (Q&A section) — the most useful debugging reference once your model first runs.
 
 **Suggested first-week schedule** for an ML-infra engineer with the source model already running in PyTorch:
 - Day 1 — read items 1–3, copy the template, list every weight tensor in your checkpoint
@@ -129,7 +128,7 @@ Then work file-by-file in this order (each file's docstring tells you exactly wh
 4. **`frontend.py`** → `flash_rt/frontends/torch/<mymodel>_thor.py`
    Wires it all together. Owns weight upload, buffer allocation, calibration cache, and CUDA Graph capture. Class name must be `<Model>TorchFrontendThor` per §0 rule 2. ~400-700 lines.
 
-After all four files compile and your first `infer()` produces non-NaN output, run cosine vs your PyTorch FP32 reference. Use the **first-light cosine routing table** in [`plugin_model_template.md`](plugin_model_template.md) to narrow down where to look — that table maps the cos number you see directly to the most likely root cause.
+After all four files compile and your first `infer()` produces non-NaN output, run cosine vs your PyTorch FP32 reference. Use the **first-light cosine routing table** in ``plugin_model_template.md`` to narrow down where to look — that table maps the cos number you see directly to the most likely root cause.
 
 For RTX, repeat with `pipeline_rtx.py` / `<mymodel>_rtx.py`. For JAX, the template covers torch only — copy from `frontends/jax/pi05_thor.py` for the JAX patterns (Orbax loading, weight cache, etc.).
 
@@ -141,9 +140,9 @@ For RTX, repeat with `pipeline_rtx.py` / `<mymodel>_rtx.py`. For JAX, the templa
 
 ### (1) AttentionSpec — 15-35 lines
 
-File: [`flash_rt/hardware/thor/attn_backend.py`](../flash_rt/hardware/thor/attn_backend.py) (Thor) or [`flash_rt/hardware/rtx/attn_backend.py`](../flash_rt/hardware/rtx/attn_backend.py) (RTX).
+File: ``flash_rt/hardware/thor/attn_backend.py`` (Thor) or [`flash_rt/hardware/rtx/attn_backend.py`](../flash_rt/hardware/rtx/attn_backend.py) (RTX).
 
-Copy [`make_pi05_attention_spec`](../flash_rt/hardware/thor/attn_backend.py) and adjust:
+Copy ``make_pi05_attention_spec`` and adjust:
 
 ```python
 def make_pi06_attention_spec(num_views: int, *,
@@ -186,7 +185,7 @@ def make_pi06_attention_spec(num_views: int, *,
 | `"state_masked"` | `attention_qkv_fp16_state_masked` | Pi0 decoder (the first token is state) |
 | `"mha"` | `attention_mha_fp16` | GROOT Qwen3 full-MHA plus DiT self/cross |
 
-Do not invent new kernel values. If you need a new variant, extend the dispatch branches in [`hardware/thor/attn_backend.py:ThorFlashAttnBackend.run`](../flash_rt/hardware/thor/attn_backend.py).
+Do not invent new kernel values. If you need a new variant, extend the dispatch branches in ``hardware/thor/attn_backend.py:ThorFlashAttnBackend.run``.
 
 ---
 
@@ -199,10 +198,10 @@ Files:
 **Each hardware gets its own file, even if the two paths end up looking similar.** Genuinely shared code lives in `hardware/<hw>/shared_primitives.py` (reserved for truly model-agnostic helpers) or is imported between sibling functions.
 
 Recent references to copy from:
-- Thor: [`models/pi0/pipeline_thor.py`](../flash_rt/models/pi0/pipeline_thor.py) — Pi0 decoder forward
-- Thor: [`models/pi05/pipeline_thor.py`](../flash_rt/models/pi05/pipeline_thor.py) — Pi0.5 `postln_project` / `decoder_forward` / `decoder_forward_calibrate`
+- Thor: ``models/pi0/pipeline_thor.py`` — Pi0 decoder forward
+- Thor: ``models/pi05/pipeline_thor.py`` — Pi0.5 `postln_project` / `decoder_forward` / `decoder_forward_calibrate`
 - RTX: [`models/pi05/pipeline_rtx.py`](../flash_rt/models/pi05/pipeline_rtx.py) — the `Pi05Pipeline` class (framework-agnostic, takes AttnBackend via injection)
-- RTX: [`models/groot/pipeline_rtx.py`](../flash_rt/models/groot/pipeline_rtx.py) — GROOT's three-graph flow
+- RTX: ``models/groot/pipeline_rtx.py`` — GROOT's three-graph flow
 
 Every forward function must obey the **pointer-interface contract**:
 
@@ -286,7 +285,7 @@ def build_spec() -> ModelWeightSpec:
     )
 ```
 
-If the backbone is a **novel architecture** (Qwen3, etc.): look at [`frontends/torch/groot_thor.py::_load_qwen3_weights`](../flash_rt/frontends/torch/groot_thor.py), which is still a hand-written loop rather than a declarative spec. You will likely need to either:
+If the backbone is a **novel architecture** (Qwen3, etc.): look at ``frontends/torch/groot_thor.py::_load_qwen3_weights``, which is still a hand-written loop rather than a declarative spec. You will likely need to either:
 - add a new shared block builder to `_thor_spec_common.py`, or
 - define a new composite source (something like `FusedQKV`) — see `flash_rt/executors/torch_weights.py`.
 
@@ -329,7 +328,7 @@ Skeleton: copy the nearest sibling (same framework, same hardware) and edit:
 ### (5) JAX-side differences worth calling out
 
 **Where the JAX side diverges from torch**:
-- The source is `OrbaxDictSource(engine_w)`, where `engine_w` is the `dict[str, ndarray]` exported by openpi. The key names are **not** HF safetensors paths; they follow openpi's internal schema (e.g. `vision.layer.{i}.qkv.weight`). See [`_thor_spec_common.py`](../flash_rt/frontends/jax/_thor_spec_common.py).
+- The source is `OrbaxDictSource(engine_w)`, where `engine_w` is the `dict[str, ndarray]` exported by openpi. The key names are **not** HF safetensors paths; they follow openpi's internal schema (e.g. `vision.layer.{i}.qkv.weight`). See ``_thor_spec_common.py``.
 - `engine_w` typically has QKV and gate_up **already fused** (openpi does this during export). So the spec does not need `FusedQKV` / `FusedGateUp` — plain `JaxQuant()` is enough.
 - The sink is `CudaBufferFlat` / `CudaBufferAttr` plus an explicit `cache=...` argument (weight caching relies on it).
 - The frontend must set `self._cache_blobs = {}` before calling `WeightLoader.run(...)`.
@@ -359,7 +358,7 @@ _PIPELINE_MAP: dict[...] = {
 
 One entry, one class. Two entries pointing at the same class is the pi0fast anti-pattern.
 
-Then confirm that `config="pi06"` is accepted in [`api.py::load_model`](../flash_rt/api.py) — the function validates configs near the top.
+Then confirm that `config="pi06"` is accepted in ``api.py::load_model`` — the function validates configs near the top.
 
 ---
 
@@ -367,7 +366,7 @@ Then confirm that `config="pi06"` is accepted in [`api.py::load_model`](../flash
 
 File: `flash_rt/configs/pi06.yaml`
 
-Copy [`pi05.yaml`](../flash_rt/configs/pi05.yaml) as a starting point. Fields: `num_layers`, `hidden_dim`, `num_heads`, `head_dim`, `ffn_hidden_dim`, `num_views`, `action_horizon`, `vocab_size`, and so on.
+Copy ``pi05.yaml`` as a starting point. Fields: `num_layers`, `hidden_dim`, `num_heads`, `head_dim`, `ffn_hidden_dim`, `num_views`, `action_horizon`, `vocab_size`, and so on.
 
 This YAML is used only for logging and metadata. Runtime dimensions still come from the constants hard-coded inside the frontend.
 
@@ -375,7 +374,7 @@ This YAML is used only for logging and metadata. Runtime dimensions still come f
 
 ### (8) Precision test — 80 lines
 
-File: [`tests/test_all_models_precision.py`](../tests/test_all_models_precision.py)
+File: ``tests/test_all_models_precision.py``
 
 1. Near the top add `PI06_SCRIPT = """..."""`: load the pipe, set a prompt, run 5 warmup iterations, patch the RNG, record 20 latency samples, compute cosine similarity against the pytorch reference.
 2. Add `'pi06': ('Pi0.6', PI06_SCRIPT)` to the `_configs` dict.
@@ -572,7 +571,7 @@ python -c "from safetensors import safe_open; sf=safe_open('/path/to/model.safet
 ```
 
 **Q: After loading, cosine is around 0.5?**
-A: Likely causes: wrong QKV interleave (bad GQA head count), mixing `.T.contiguous()` with `.t().contiguous()`, or applying `norm_fuse` at the wrong point. Start with [`docs/calibration.md §4 precision journey`](calibration.md#precision-history).
+A: Likely causes: wrong QKV interleave (bad GQA head count), mixing `.T.contiguous()` with `.t().contiguous()`, or applying `norm_fuse` at the wrong point. Start with the precision notes in `docs/precision_spec.md` history (removed in this fork).
 
 **Q: CUDA Graph capture fails?**
 A: Your forward contains a dynamic allocation or a conditional branch that causes capture to take a different kernel path. Details in [`kernel_fusion.md §6`](kernel_fusion.md#cuda-graph-rules).
