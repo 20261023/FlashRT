@@ -19,14 +19,18 @@ GPU 作业的自然终态、源码身份和动作数组复算仍是性能与质�
 - [x] **H4 默认配置（部分）。** π0 在调用方未指定步数时改为 Euler 2（`flash_rt/vla/adapters/pi0.py:NUM_STEPS_DEFAULT`，spec 的 `head.defaults` 同步）。依据是作业 `359987` 的 26.1 ms 对 40.1 ms，七请求双门通过。**未改动前端常量 `NUM_STEPS_DEFAULT`**：π0.5 同名共用且无合格 winner，π0 另用该常量判断 legacy output-scale 分支。
 - [x] **后端 option 默认值一律不改**，由用户决定。Hy 的 winner 是 Euler 8 与 SM80 融合的组合，单独改步数而不开融合的配置从未测量；DM0.5 与 FastWAM 的 compile、graph、文本 KV 同理。这些 option 仅在 A800 上验证过，全局打开等于让未验证硬件默认走未验证路径。推荐配置写在文档里。
 - [x] **A 精简。** 删除 1090 个文件、约 317k 行：经静态 import 闭包确认本项目不触达的代码与文档。闭包的关键判断是 `flash_rt/hardware/__init__.py` 的 `_PIPELINE_MAP` 不构成 import 边——`pipeline_for` 全仓无调用点，`load_model`/`VLAModel` 仅存在于 `flash_rt/__init__.py` 的惰性分支而 VLA 路径从不请求。**`csrc/`、`CMakeLists.txt`、`cmake/` 全部保留**：它们是快照身份的 native 输入，裁剪会使全部历史快照指纹失效。`LICENSE`、`NOTICE`、`CITATION.cff` 及第三方 provenance 未动；`training/_vendor/openpi_pi0_pytorch/` 因被 π0/π0.5 spec 引作许可来源而保留。
-- [x] **I 通用性。** 新增[在你自己的机器上运行](vla_autotune_running.zh-CN.md)，按本地单卡、远程单机、调度系统三类给步骤，并写明换硬件后必须重测基线、重跑双门、重做分游 profile。README 与 CONTRIBUTING 重写为本 fork 的实际范围。站点专属取值（登录路径、分区、账号、解释器路径）移入 git 忽略目录，不进仓库。
+- [x] **I 通用性。** 新增[在你自己的机器上运行](vla_autotune_running.zh-CN.md)，按环境类型给步骤，并写明换硬件后必须重测基线、重跑双门、重做分游 profile。README 与 CONTRIBUTING 重写为本 fork 的实际范围。站点专属取值（登录路径、分区、账号、解释器路径）移入 git 忽略目录，不进仓库。
 - [x] **K 依赖结论。** 原"缺六样依赖"清单得自本地 macOS，不代表实际测量环境。实测该环境已具备 `ml_dtypes`、`pandas`、Pillow 与 `flash_rt_kernels`，`libcudart.so` 随 CUDA 模块加载即可用；唯一缺项 `flash_rt_fp4` 面向 FP4，A800（SM80）不支持，归入原有"硬件做不到"。按用户指示不安装依赖，K 改为纯文档收尾。
 - [ ] **K 待决。** 清单首条要求 `AGENTS.md` 的 CPU 测试全部通过，与用户后续"跳过测试"的指示冲突，需人工定夺。
-- [ ] **J 结项报告。** 仍未开始。阻碍不在数据而在归属：历史逐点主导者无同期记录，按规则只能记 NR；人工干预总次数只能给下界（可核实的一次为 2026-11-13 的 Hy 目标修订）。
-- [ ] **H 收口。** `docs/vla_autotune_token_segments.jsonl` 有 49 条 start、30 条 end，19 个工作段未关闭，其 token 落入 `unattributed`（最新截点 38,337,089，占 6.9%，另有 76 条缺失 usage）。未关闭段按阶段为：shared/framework 7、measurement 6、migration 3、onboarding 2、debugging 1。三个 migration 段关闭后，Hy 的 Turbo/Flex 与 DM0.5 的 Sage 这三条被否定路线才有成本数字。
-- [ ] **A 收口。** token 数据现散在 17 个文件（11-15、11-24、11-25 三组各 Markdown/JSON/四 CSV，加历史数据包与段日志）。它们是互相包含的累计窗口，唯一允许的等式为 `1,488,185,253 + 253,513,115 = 1,741,698,368`。需以最后截点发布一份现行表，其余归入历史包，保留各自身份与截点，不重算旧数。
+- [x] **J 结项报告。** 见[结项报告](reports/2026-11-30-vla-closeout.zh-CN.md)：六模型结果、全过程成本 2,447,917,100（三段不重叠相加）、决策归属（agent 61、human 8，agent 无 accept/merge）、人工干预下界 9 次。历史逐点归属与完整干预次数为 NR。
+- [ ] **H 收口。** `docs/vla_autotune_token_segments.jsonl` 有 49 条 start、30 条 end，19 个工作段未关闭，其 token 落入 `unattributed`（最新截点 38,337,089，占 6.9%，另有 76 条缺失 usage）。未关闭段按阶段为：shared/framework 7、measurement 6、migration 3、onboarding 2、debugging 1。三个 migration 段关闭后，Hy 的 Turbo/Flex 与 DM0.5 的 Sage 这三条被否定路线才有成本数字。关闭时间须取实际结束时间，agent 无法替代判断，留待人工。
+- [x] **A 收口。** token 现行表只保留 11-25 一份。11-15 一组的 JSON 已按字节封入历史包；11-24 一组是同一窗口更早的截点，不能与 11-25 相加。两组 11 个文件移出工作树，未重算，字节数与 SHA-256 记在[历史包说明](reports/vla-token-history.zh-CN.md)末节，旧链接改指固定提交 `ace7e6d`。
+- [x] **A 补漏（2026-11-30 第二次）。** 静态检查发现 `fb5207f` 精简后仍有 19 个脚本、10 个测试 import 已删模块（Thor/FP4/AMD/NPU/Qwen/Chameleon、`flash_rt.api`、`torch_reference`、ProbeFlow 示例），已删除；`tests/test_fastwam_gemm_plan.py` 仍调用的 GEMM plan smoke 恢复到 `examples/vla_autotune/gemm_plan_smoke.py`。现在 tracked Python 中每个 `flash_rt` import 都能解析到 tracked 文件或编译扩展。`pyproject.toml` 的 extras 收缩为 torch/jax/flash-attn。**本次仍未运行 pytest**，静态解析不等于测试通过。
+- [x] **I 通用性（第二次）。** skill、指南和示例中的站点值（N46H2 手册、`gpu_a800`、`$GPU_LOGIN`、`srun -n 1 -c 8`）改为占位符和单卡 `sbatch` 写法。**发现并写明一处真实限制**：`batch.py`、`worker.py` 与作者计时和校验脚本只认 Slurm 分配，运行指南原先声称本地单卡可直接运行是错的，已改正，并写明不得伪造 `SLURM_*` 变量。让 harness 接受非 Slurm 分配是单独的 harness 变更，待人工决定。harness 内 `SlurmResources` 默认分区 `gpu_a800` 与 ForgeKernel 脚本注释也属此类，未改。
 
-本轮状态表更新：A 精简已完成、收口未完成；I 文档已补、第三方独立走通一次仍缺证据；J、K 见上。B/C/D/E/F/G 的状态沿用 11-25 截点，本轮未重新测量。
+本轮状态表更新：A 精简与收口均完成；I 文档已补，第三方独立走通一次仍缺证据；J 已完成；H、K 待人工。B/C/D/E/F/G 的状态沿用 11-25 截点，本轮未重新测量。
+
+下文 11-24 的 K 收集错误表中，FP4 两项（`test_pi05_decoder_fp4_kernels.py`、`test_pi05_fp4_fusion_kernels.py`）和三个 Chameleon 测试已随所测模块一起删除，`test_fp4_integration_meta.py` 与 `test_recap_async_camera_map.py` 已不在仓库中。剩下的 `test_pi05_cuda_graph_modes.py`、`test_pi05_probeflow_frontend.py`（`ml_dtypes`）和 `test_pi0_probeflow.py`（`libcudart.so`）只是本地环境缺依赖，测量环境中已具备。
 
 ### 2026-11-26 00:27 北京时间阶段交付
 

@@ -76,7 +76,7 @@ between the two columns. π0's figure includes taking eight fewer steps.
 rate and no representative evaluation suite was run.** Passing the gates
 does not mean a robot completes its task.
 
-Full evidence: [consolidated report](docs/reports/) ·
+Full evidence: [closeout report](docs/reports/2026-11-30-vla-closeout.zh-CN.md) ·
 [per-request quality table](docs/reports/2026-11-25-vla-regression.zh-CN.md) ·
 [decision log](docs/vla_autotune_decisions.jsonl)
 
@@ -102,7 +102,7 @@ Then:
 | Understand the loop | [pipeline](docs/vla_autotune_pipeline.zh-CN.md) · [autotune](docs/vla_autotune.md) |
 | Onboard a new model | [onboarding](docs/vla_onboarding.zh-CN.md) · [model specs](docs/vla_model_specs.md) |
 | Understand the backend source | [backend guide (中文)](docs/vla_backend_learning.zh-CN.md) |
-| See where the project stands | [status briefing](docs/reports/2026-11-30-vla-status-briefing.zh-CN.md) |
+| See where the project stands | [closeout report](docs/reports/2026-11-30-vla-closeout.zh-CN.md) · [status briefing](docs/reports/2026-11-30-vla-status-briefing.zh-CN.md) |
 
 Agent procedures live in `.agents/skills/vla-*`, starting at
 `.agents/skills/vla-autotune/SKILL.md`. Contributors: see
