@@ -29,8 +29,8 @@
   },
   "head": {
     "type": "flow_matching",
-    "defaults": {"sampler": "euler", "num_steps": 10, "chunk_size": 10},
-    "sources": ["flash_rt/models/pi0/pipeline_rtx.py:NUM_STEPS_DEFAULT", "flash_rt/frontends/torch/pi0_rtx.py"]
+    "defaults": {"sampler": "euler", "num_steps": 2, "chunk_size": 10},
+    "sources": ["flash_rt/vla/adapters/pi0.py:NUM_STEPS_DEFAULT", "flash_rt/frontends/torch/pi0_rtx.py"]
   },
   "actions": {
     "model_dim": 32, "effective_dim": 7, "channels": [0, 1, 2, 3, 4, 5, 6],
