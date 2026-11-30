@@ -77,12 +77,7 @@ python -m flash_rt.vla.autotune.decisions add --log $AT/decisions.jsonl --kind n
 
 ### 1. 建 baseline（两个）
 
-1. **同一硬件上的官方实现**：先看 `python -m flash_rt.vla.autotune.tools show baseline.official_impl`，五个模型都有作者实现的计时脚本：
-   - π0 / π0.5 / FastWAM：`examples/vla_autotune/official_native_latency.py --model <m>`；
-   - Hy：`examples/vla_autotune/official_hyvla_latency.py`；
-   - DM0.5：`examples/vla_autotune/official_dm05_latency.py`。
-
-   用 `controller init --author-baseline /abs/author.json` 绑定作者参考。`produce` 在分配内运行作者原实现，`saved` 读取绑定过同一输入和权重的结果。读取 `quality` 和 `author_quality` 两组数值，并根据 `summary.author_baseline.latency_comparisons` 查看延迟可比性。配置格式见 `examples/vla_autotune/author_baseline.md`。
+1. **同一硬件上的官方实现**：使用 `controller init --author-baseline author.json`。`examples/vla_autotune/author_baseline.py` 根据 ModelSpec 的 `author.adapter` 加载固定版本的原作者实现。`produce` 在分配内生成基线；`saved` 核对输入、噪声、权重及动作域后复用保存的输出。比较时同时读取 `quality`、`author_quality` 和计时口径。新模型从 `vla-onboard-model` 开始，GPU 验收通过后再进入循环。
 2. **当前 FlashRT 配置**：建一个只有 baseline 的 campaign。不传候选时，`controller init` 会只生成 reference + bookend，用来测噪声底线（两次测量的漂移），同时拿到带 profile 的结果。
 
 ### 2. 测 profile，归因到 stage
@@ -94,6 +89,7 @@ python -m flash_rt.vla.autotune.stages attribute $AT/results/<id>/<attempt>/resu
 ```
 
 - 看 `coverage` 和 `notes`。π0/π0.5 在 Euler + CUDA Graph 下只有一个不可拆的 `full` 区间，需要另做诊断才能拆开。
+- 用可相加的非重叠区间覆盖至少 90% 的请求耗时，覆盖不足时提供实测残差分解。不可拆的 `full` 不足以选出一个游。
 - 用 `amdahl_ceiling(share, local_speedup)` 算每个 stage 的理论上限。
 - 证据不够时，先补一次最便宜、又能区分不同假设的观测，不要直接宣布瓶颈在哪。
 
@@ -118,8 +114,8 @@ python -m flash_rt.vla.autotune.tools show cache.fastwam_text_crossattn_kv
 
 - **优先复用现成工具**。`status=ready` 的 config 工具直接用；`needs_setup` 是现成项目但要先装环境（ForgeKernel、KernelAgent、ApxInf、AITune）；`needs_implementation` 说明这一游还没有现成方法，要写 patch 或 port。
 - **按 lane 分流**：
-  - config 候选永远不开 worktree；
-  - patch 和 port 才用源码快照；
+  - 同源、无 patch 的现成 config 旋钮不另开实现 worktree；
+  - 非 config 或未知工具、不同源码、任一点带 patch，campaign 必须用源码快照；
   - kernel 先过算子级门槛，再进入模型级 campaign。
 - 选择前回答 4 个问题：
   1. 它减少关键路径上的哪一段？
@@ -141,23 +137,34 @@ python -m flash_rt.vla.autotune.decisions add --log $AT/decisions.jsonl --kind d
 
 | lane | 怎么做 | 产物 |
 |---|---|---|
-| config | `vla-config-sweep`：`tools propose` / `tools levers` | `proposals.json`（同一份代码） |
+| config | `vla-config-sweep`：`tools propose` | `proposals.json`（同一份代码） |
+| analysis 组合旋钮 | `tools levers` / `analysis.lever_pricing`，保留 analysis provenance，按非 config 规则用快照测量 | 同源配置提案 + ready baseline 快照 |
 | patch | `vla-patch-candidate`：worktree 里改代码、commit，再 `tools.patches.proposal_from_worktree` | `sha256:` patch，加上 40 位 `source_ref` |
 | port | `vla-port-workflow`，最后交给 patch lane | 同上，另附执行 ledger 和 capture 验收 |
 | kernel | `vla-kernel-candidate`：capture 调用点，交给 ForgeKernel / KernelAgent，过 `vla-operator-gate`，再把 kernel 接进 patch | `KernelArtifact`，再变成 patch 候选 |
-| compiler | `aitune-*`（工具 `compile.aitune`） | 外部包装；按 `tools show compile.aitune` 的说明接入 |
+| compiler | `aitune-*`（工具 `compile.aitune`，注册 lane 为 patch） | 外部包装并接入 patch 快照；按 `tools show compile.aitune` 操作 |
 
 一个 campaign 最多 8 个候选；同时在测的源码变体（patch/port）最多 2 个。
 
 ### 6. 测量
 
-- **config 候选**：普通 campaign（plan v2），`controller init --proposals proposals.json`。
-- **patch/port 候选**：
+- **同源、无 patch、注册 lane 为 config 的候选**：普通 campaign（plan v2），`controller init --proposals proposals.json`。旧版没有 `tool` 的纯配置提案保留此兼容路径。
+- **源码候选与其他非 config 候选**：
   1. 对 baseline（不带 patch 的 `$BASE`）和每个 patch 都执行 `snapshots materialize`。reference 和复测也要从快照运行，所以 baseline 快照不能漏。
   2. 每个快照都要就绪：纯 Python 改动用 `adopt-native`；改了 `csrc` 就编译，再执行 `record-built`。
   3. `controller init --snapshot-store $AT/snapshots`（plan v3）。batch 和 worker 会在加载模型前核对每个候选实际运行的源码。
 - 同一块 GPU 一次只跑一个 campaign。
 - 接受新的步数或近似方法之前，先扩大输入集（换噪声、换图像、换 state），确认结论在更多输入上仍然成立。
+
+### 测量前强制清单（B）
+
+- [ ] 用注册表核对每个 `Candidate.tool`。非 config 或未知工具、相对 baseline 不同的 `source_ref`、任一点非 null `patch_ref`，任一成立就必须传 `--snapshot-store`；baseline 只有 reference/bookend 时也检查。
+- [ ] `source_ref: null` 表示隐式 checkout，不继承另一点的 commit。不同源码的实现各用独立 worktree；基线和所有候选固定完整 commit / patch hash。
+- [ ] baseline、candidate、bookend 的快照全部 ready，原生扩展有身份记录，harness tree 相同；同源候选可共用同一个不可变快照。
+- [ ] 确认 plan schema 3、每个 attempt 的 `snapshot_id` 和 ledger manifest 对应；batch/worker 复核实际 import 的源码后才认测量结果。
+- [ ] 跑相关 CPU controller/snapshot 回归；拒绝初始化不能留下 plan 或部分 ledger 注册。决策日志写 actor 和证据。
+
+`analysis.lever_pricing` 虽只生成配置组合，但注册 lane 为 analysis，仍满足字面的“非 config”条件，必须走 plan v3；不能删 `tool` 把新提案伪装成旧版配置。
 
 ### 7. 决策
 
@@ -188,10 +195,11 @@ python -m flash_rt.vla.autotune.decisions add --log $AT/decisions.jsonl --kind e
   4. 对它 `materialize` 并使其就绪，下一个 patch 的 worktree 也从这个 commit 开。
   合入主线仍然是单独的 H4 步骤。
 - 当前 stage 占比降下来以后，回到第 2 步找下一游，不要在同一个方法上一直加搜索次数。
-- 停止规则见 [references/budgets-stop-rules.md](references/budgets-stop-rules.md)。主要几条：
-  - 连续 2 轮提升都低于噪声底线；
-  - 预算用完；
-  - 剩下的 stage 都没有可用工具，且需要人决定是否投入实现。
+- 运行 [next_round.py](../../../examples/vla_autotune/next_round.py) 核对当前候选、分游 profile、
+  历史 campaign 和调度账单，并写入下一步决策。输入格式和停止阈值见
+  [references/budgets-stop-rules.md](references/budgets-stop-rules.md)。
+- 量化候选进入模型级 GPU campaign 前，先抓取可重复的中间结果并定位第一个显著偏离；
+  编译基线先在独立空缓存中验证，分别记录冷编译和稳态。
 
 ### 9. 晋升和汇报（H4）
 
@@ -210,6 +218,9 @@ python -m flash_rt.vla.autotune.decisions summary --log $AT/decisions.jsonl --ma
 - 不改质量门槛去迁就结果，也不放宽门槛来掩盖输入或执行上的错误。
 - 不跨硬件、跨计时边界比较毫秒数。ApxInf 的 graph 包含 CUDA 预处理，比较前要先对齐边界。
 - patch 不能修改 `flash_rt/vla/autotune/`。测量 harness 是固定的，`snapshots` 会拒绝这样的 patch。
-- 不在 skill 里记录 winner、最佳 ε 或 kernel 配置。这些数字进决策日志和实验记录（`docs/vla_autotune_experiments.md`）；skill 只写流程。
+- 禁止在 live checkout 轮流改源码、复用可变目录或临时拷贝 `.py`/`.so` 来代替独立源码快照。
+- 禁止清除/伪造 `tool`、`source_ref`、`patch_ref`，按 `config.*` 前缀信任未知工具，或把 analysis lane 整体豁免；legacy 兼容不是新源码候选的入口。
+- 禁止漏掉 baseline 快照、降级 plan/result schema、伪造 `source_identity` 或用 `PYTHONPATH` 绕过 worker 的 import 身份检查。
+- winner、最佳 ε 和 kernel 配置写进决策账本和 [VLA 实验报告](../../../docs/reports/2026-11-24-vla-autotune-final.zh-CN.md)。
 - 不擅自启动 ForgeKernel 或 KernelAgent。ForgeKernel 会在它自己的沙箱里用 `claude -p --dangerously-skip-permissions` 运行 agent，必须先经过 H3。
 - 不 push、不改默认配置，除非人明确要求。

@@ -60,8 +60,7 @@ AT = os.environ['AT']; REPO = os.environ['REPO']
 print(render_sbatch(
     job_name='at-r0', workdir=REPO, output=f'{AT}/campaigns/r0/slurm-%j.log',
     argv=['python', '-B', '-m', 'flash_rt.vla.autotune.batch', '--plan', f'{AT}/campaigns/r0/plan.json'],
-    resources=SlurmResources(partition='gpu_a800', gpus=1),
-    env={'PYTHONPATH': REPO}), end='')
+    resources=SlurmResources(partition='gpu_a800', gpus=1)), end='')
 EOF
 ```
 
