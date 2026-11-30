@@ -1,5 +1,18 @@
 # Adding a New Model: The Complete Guide
 
+> **In this fork.** A model is registered through a declaration
+> (`flash_rt/vla/specs/<model>.json`), a backend adapter
+> (`flash_rt/vla/adapters/<model>.py`) and an author adapter; follow
+> [onboarding](vla_onboarding.zh-CN.md). This upstream guide still applies to
+> the **code layout** of the model itself: §0 rules 1–3 (one pipeline and one
+> frontend file per hardware, no runtime hardware forks), §4.3 (kernel binding
+> and CMake ownership) and §4.4 (fvk names are ABI). Its registration steps do
+> not apply here: `_PIPELINE_MAP`, `api.py::load_model`, `flash_rt/configs/`,
+> the Thor paths, the `_template/` starter package and the docs it lists
+> (`stable_api.md`, `plugin_model_template.md`, `precision_spec.md`) are
+> upstream-only. See [flashrt-project/FlashRT](https://github.com/flashrt-project/FlashRT)
+> for them.
+>
 > **Target audience**: Engineers who need to integrate a new VLA model into FlashRT (e.g. Pi0.6, a fresh open-source VLA).
 >
 > **Time estimate**: A single `(framework, hardware)` combination runs around 800-1200 lines of code, or 1-2 weeks of work, assuming the model's structure is close to Pi0.5 / Pi0. All four combinations (torch/jax × thor/rtx) take roughly 3-4 weeks.

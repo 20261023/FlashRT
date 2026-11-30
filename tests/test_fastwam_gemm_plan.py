@@ -217,7 +217,7 @@ def test_smoke_rejects_login_before_any_torch_import(tmp_path):
     for name in tuple(env):
         if name.startswith("SLURM"):
             env.pop(name)
-    result = subprocess.run([sys.executable, "-B", str(root / "examples/gemm_plan_smoke.py")],
+    result = subprocess.run([sys.executable, "-B", str(root / "examples/vla_autotune/gemm_plan_smoke.py")],
                             env=env, text=True, capture_output=True)
     assert result.returncode != 0
     assert "Slurm" in result.stderr

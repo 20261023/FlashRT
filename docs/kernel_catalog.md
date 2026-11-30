@@ -217,8 +217,8 @@ traversal per layer.
 ## 11. JAX FFI bindings (2 entries, optional `flash_rt_jax_ffi.so`)
 
 XLA Foreign Function Interface handlers that expose the existing
-FP8 GEMM + activation-quantize entries to JAX, used by the
-**training** path under ``training/jax/``.
+FP8 GEMM + activation-quantize entries to JAX, used by
+upstream's JAX **training** path (not carried in this fork).
 Both handlers carry **zero new compute logic** — each delegates
 to a kernel already documented in §4 / §5 — and accept the
 caller's CUDA stream via XLA's `PlatformStream<cudaStream_t>` so
@@ -230,8 +230,8 @@ CMake gated on `python3 -c "import jax.ffi; print(jax.ffi.include_dir())"`.
 
 | FFI target name | Source file | Delegates to | Use site |
 |---|---|---|---|
-| `flashvla::quantize_fp8_static` | [`activation_quantize_ffi.cu`](../csrc/training/jax_ffi/activation_quantize_ffi.cu) | `quantize_fp8_static` (§4) — bf16 → FP8 E4M3 byte tensor with pre-computed device scale | JAX-side activation quantize before each FP8 GEMM in ``training/jax/fp8/fp8_jax.py`` |
-| `flashvla::fp8_gemm_bf16_out` | [`fp8_gemm_ffi.cu`](../csrc/training/jax_ffi/fp8_gemm_ffi.cu) | `GemmRunner::fp8_nn_dev` (§5) — `D_bf16 = scale_a · scale_b · A_fp8 @ B_fp8` (no transpose, K-N layout) | JAX-side FP8 LoRA GEMM (training) and openpi LoRA Einsum / FeedForward patch in ``training/jax/fp8/lora_patch.py`` |
+| `flashvla::quantize_fp8_static` | [`activation_quantize_ffi.cu`](../csrc/training/jax_ffi/activation_quantize_ffi.cu) | `quantize_fp8_static` (§4) — bf16 → FP8 E4M3 byte tensor with pre-computed device scale | JAX-side activation quantize before each FP8 GEMM (upstream training path) |
+| `flashvla::fp8_gemm_bf16_out` | [`fp8_gemm_ffi.cu`](../csrc/training/jax_ffi/fp8_gemm_ffi.cu) | `GemmRunner::fp8_nn_dev` (§5) — `D_bf16 = scale_a · scale_b · A_fp8 @ B_fp8` (no transpose, K-N layout) | JAX-side FP8 LoRA GEMM and openpi LoRA Einsum / FeedForward patch (upstream training path) |
 
 **Why no new compute kernels:** the FP8 cuBLASLt path
 (`cublasLtMatmul` with `CUDA_R_8F_E4M3` operands +
@@ -239,9 +239,7 @@ device-scale-pointer descale) was already there for PyTorch
 inference + training; the JAX path's only requirement was a
 non-pybind binding XLA can call. The performance characteristics
 are identical to the PyTorch FP8 path (the underlying kernel is
-the same one); see
-``training/jax/README.md` § Per-shape FP8 forward microbench`
-for measured numbers on RTX 5090 SM120.
+the same one); upstream measured it on RTX 5090 SM120.
 
 ## 12. SM120 small-row NVFP4 and fused prefill families (`GPU_ARCH=120/121`)
 
@@ -286,9 +284,8 @@ When evaluating FlashRT for a new model, walk this checklist:
    supports causal + `attn_mask` via the pybind args.
 6. **Are you on JAX (training or inference)?**
    → Same FP8 GEMM + activation-quantize, exposed as XLA FFI
-   handlers in `flash_rt_jax_ffi.so` (§ 11). The training path
-   (FP8 + LoRA + RECAP) is documented in
-   ``training/jax/README.md``; the
+   handlers in `flash_rt_jax_ffi.so` (§ 11). The upstream training path
+   (FP8 + LoRA + RECAP) is not carried in this fork; the
    inference path uses
    [`flash_rt.frontends.jax.pi05_rtx`](../flash_rt/frontends/jax/pi05_rtx.py),
    which inherits the CFG pipeline machinery from the PyTorch

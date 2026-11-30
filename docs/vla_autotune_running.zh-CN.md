@@ -1,17 +1,26 @@
 # 在你自己的机器上运行 VLA autotune
 
-本文说明如何在**任意**单 GPU 环境里跑完一轮 autotune。它不假设你有 Slurm、
-不假设你用某个超算中心，也不假设你和作者用同一张卡。
+本文说明如何在**任意**单 GPU 环境里跑完一轮 autotune。它不假设你用某个超算中心，也不假设你和作者用同一张卡。
 
 需要的只有三样：一张能跑目标模型的 GPU、一个装好依赖的 Python 环境、模型权重。
+
+> **当前限制：测量入口只认 Slurm 分配。** `flash_rt/vla/autotune/batch.py`、
+> `worker.py` 和 `examples/vla_autotune/` 下的作者计时与校验脚本，在加载模型前都会检查
+> `SLURM_JOB_ID`、计算节点名和 `CUDA_VISIBLE_DEVICES`，不满足就拒绝运行；作业号还会写进
+> 每条结果的来源记录。所以没有调度系统的机器目前要先装一个**单机 Slurm**（同一台机器上跑
+> `slurmctld` 和 `slurmd`，一张卡配成一个 GRES），再按 §4 提交。
+>
+> **不要手工设置 `SLURM_*` 环境变量绕过检查。**作业号是证据链的一环，伪造的作业号让结果无法追溯，
+> 这样得到的数字不能作为证据。让 harness 接受非 Slurm 的分配身份需要修改被钉住的
+> `flash_rt/vla/autotune/`，属于单独评审的 harness 变更，改完要重测受影响的基线。
 
 ## 1. 先确认你的环境属于哪一类
 
 | 你的环境 | 怎么跑 | 看哪一节 |
 |---|---|---|
-| 本地一张 GPU，直接能用 | 直接运行 | §3 |
-| 远程一台机器，SSH 进去就能用卡 | 直接运行 | §3 |
-| 调度系统（Slurm、PBS、LSF、K8s） | 把命令包进作业脚本 | §4 |
+| 有 Slurm | 把命令包进作业脚本 | §4 |
+| 其他调度系统（PBS、LSF、K8s） | 目前不能直接用，见上方限制 | — |
+| 本地或远程一台机器，没有调度系统 | 先装单机 Slurm，再按 §4 | §3、§4 |
 | 多张卡 | 本项目只用单卡，固定到一张即可 | §3 |
 
 无论哪一类，**测量必须在真正拿到 GPU 的进程里执行**。在没有卡的机器上（例如集群的登录节点）能 import 成功不代表能测量，这类结果一律不作为证据。
@@ -40,7 +49,7 @@
 
 FP8 和 NVFP4 的路径需要 SM89/SM90/SM100 及以上，**A800 不支持**，所以本项目没有这两条路线的结果。你的卡若支持，需要自己重跑质量门，不能假定通过。
 
-## 3. 直接运行（无调度系统）
+## 3. 准备环境（与调度方式无关）
 
 ### 3.1 准备环境变量
 
@@ -76,26 +85,27 @@ export OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 MKL_NUM_THREADS=2
 export TOKENIZERS_PARALLELISM=false
 ```
 
-### 3.2 跑一轮
+### 3.2 一轮要跑的命令
 
 ```bash
 source env.sh
 python -B -u -m flash_rt.vla.autotune.batch --plan "$AT/campaigns/r0/plan.json"
 ```
 
+这条命令要在 §4 的作业里执行，直接在 shell 里运行会被拒绝（见文首限制）。
 一个 plan 里串行跑 reference → candidate → bookend，详见
 [autotune 流程](vla_autotune_pipeline.zh-CN.md)。
 
-## 4. 有调度系统时
+## 4. 提交到 Slurm
 
-把 §3.2 那两行包进你站点的作业脚本即可。本项目对调度器**没有**特殊要求，但有四条和测量可信度相关的约定：
+把 §3.2 那两行包进作业脚本即可。有四条和测量可信度相关的约定：
 
 1. **一个 campaign 用一个 allocation。**reference、candidate、bookend 必须在同一次分配、同一张卡上串行执行，否则首尾漂移无法解释。
 2. **让作业跑到自然终态。**不设模型级 timeout、不中途取消、不重复提交同一个作业。排队时间不计入任何成本或停止条件。
 3. **CPU 和内存交给站点默认配比。**手工指定核数、绑核容易和站点配置冲突，也让不同站点的结果不可比。
 4. **优先用批处理提交，不用交互式分配。**交互式分配通常申请到就计费、程序结束不自动释放。
 
-Slurm 的最小例子（其他调度器同理，换成对应语法）：
+最小作业脚本：
 
 ```bash
 #!/bin/bash
@@ -103,6 +113,8 @@ Slurm 的最小例子（其他调度器同理，换成对应语法）：
 source /path/to/env.sh
 python -B -u -m flash_rt.vla.autotune.batch --plan "$AT/campaigns/r0/plan.json"
 ```
+
+用 `sbatch` 提交，在分配到的批处理步骤里直接运行 Python，不再套 `srun`。
 
 分区名、队列名、账号、模块加载方式各站点都不同，**本仓库不提供这些值**。把它们写进你自己的 `env.sh` 和作业脚本，不要提交到仓库。
 

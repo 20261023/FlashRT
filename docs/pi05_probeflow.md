@@ -75,42 +75,10 @@ python -m pytest tests/test_pi05_probeflow_math.py \
   tests/test_pi05_probeflow_frontend.py tests/test_pi05_probeflow_runtime.py
 ```
 
-`examples/pi05_probeflow_smoke.py --help` documents the bounded UR5 fixture
-acceptance check. Run it only in an allocated Slurm `srun` step. It checks
-graph/eager equality, seeded replay, live threshold routing and equality of the
-two-probe h=0.5 branch with native two-step Euler. Use an isolated output folder.
-
-Fixture timing is **not** a raw/FlashRT/ProbeFlow matched Mock P50, full
-`run_policy` latency, HTTP GET→POST latency, task success or a speedup result.
-The later matched experiment must fix checkpoint, observations/noise and timing
-boundaries, exclude warmup/capture, and include all routing overhead. Recorded
-Mock final camera images cannot measure action-dependent closed-loop outcomes.
-
-### Complete recorded-episode comparison
-
-`examples/pi05_probeflow_episode_benchmark.py` adds an offline `prepare` /
-`worker` / `summarize` harness. It does not start a robot, client or HTTP server.
-Prepare the existing recorded episode once, then run `raw_euler`, `flash_euler`
-and `flash_probeflow` serially inside the **same one-GPU Slurm allocation**.
-Each worker uses the same real checkpoint, prompt, frame sequence and shared
-nearest-even BF16 noise. Raw explicitly verifies a JAX GPU backend and model
-parameter residency through `Array.devices()`; JAX CPU Orbax loading is not a
-GPU Raw baseline.
-
-The primary wall-time boundary is host shared RGB224 + raw UR5 state7 + noise
-to synchronized host public actions30x7. It includes state/token processing,
-model transfers/execution, every probe/lookahead, host routing and public action
-decoding. It excludes file preparation, capture/warmup and measurement-file
-writes; it is **not** HTTP GET→POST latency. Per-call JSONL, P50/P99, actual NFE,
-normalized/public output arrays and an independent BF16 integration oracle are
-retained. Different samplers are not required to match Euler outputs.
-
-UR5 normalization must retain the original fork's **float64 JSON quantiles
-until tokenization**. Casting them to float32 first can change a state bin at
-the -1/+1 boundary and therefore change prompt tokens. The harness verifies
-exact token/mask equivalence with the original Raw transform before timing.
-First/last camera montages are shared recorded inputs, not predictions or
-closed-loop outcomes attributable to a method.
+The UR5 fixture smoke check (`pi05_probeflow_smoke.py`) and the recorded-episode
+comparison harness (`pi05_probeflow_episode_benchmark.py`) belong to upstream
+FlashRT and are not carried in this fork. Their results are fixture timings,
+not matched latency, closed-loop outcome or task success.
 
 ## Attribution
 

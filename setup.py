@@ -1,35 +1,19 @@
-"""FlashRT — pip install support.
+"""FlashRT VLA fork — pip install support.
 
 Usage:
-    # Development mode (editable, recommended for development):
-    pip install -e .
+    pip install -e .              # editable, recommended
+    pip install -e ".[torch]"     # PyTorch frontends (all six models)
+    pip install -e ".[jax]"       # JAX frontends for pi0 / pi0.5
+    pip install -e ".[all]"
 
-    # Standard install:
-    pip install .
+CUDA kernels are built separately; CMake writes the .so files straight
+into ``flash_rt/``:
 
-    # With optional dependencies:
-    pip install -e ".[torch]"       # PyTorch frontend
-    pip install -e ".[jax]"         # JAX frontend
-    pip install -e ".[server]"      # FastAPI server
-    pip install -e ".[all]"         # Everything
-
-Note: CUDA kernels must be built separately. CMake drops the .so
-files directly into ``flash_rt/`` at build time — no follow-up
-``make install`` / ``ninja install`` / manual ``cp`` step is needed:
-
-    cmake -B build -S .
+    cmake -B build -S . -DFLASHRT_ENABLE_HYVLA=ON
     cmake --build build -j
 
-After this, ``flash_rt/flash_rt_kernels*.so`` (and on RTX,
-``flash_rt_fa2*.so``; on Thor/Hopper, ``flash_rt_fp4*.so``) exist
-and ``import flash_rt`` works in editable installs.
-
-Optional pip dependency: the legacy upstream attention path
-(``FVK_RTX_FA2=0`` or sites excluded via ``FVK_RTX_FA2_SITES``) and
-the GROOT backend require the ``flash-attn`` wheel. The default RTX
-Pi0 / Pi0.5 path uses the vendored ``flash_rt_fa2`` and does NOT
-need it — environments without a prebuilt flash-attn wheel (Modal,
-older CUDA images) can still install and run.
+On SM80 this yields ``flash_rt_kernels``, ``flash_rt_fa2``,
+``flash_rt_hyvla_sm80`` and ``flash_rt_gemm_plan``.
 """
 
 from setuptools import setup

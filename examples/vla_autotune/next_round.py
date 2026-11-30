@@ -3,7 +3,7 @@
 CPU only: read ingested controller summaries, recompute attribution from a worker
 profile, consult the live feature-based tool registry, and record ONE next action.
 Never submits a job, measures a model, accepts a candidate, or invents a winner.
-See .agents/skills/vla-autotune/references/next-round.md for the history format.
+See .agents/skills/vla-autotune/references/budgets-stop-rules.md for the history format.
 """
 
 from __future__ import annotations
